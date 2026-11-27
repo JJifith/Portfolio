@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jifith Joseph — Computer Science Engineer</title>
+    <meta
+      name="description"
+      content="Portfolio of Jifith Joseph, Computer Science Engineer working across Cybersecurity, Post-Quantum Cryptography, Federated Learning, Machine Learning, and Software Engineering."
+    />
+    <meta name="author" content="Jifith Joseph" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Jifith Joseph — Computer Science Engineer" />
+    <meta
+      property="og:description"
+      content="Selected systems, post-quantum cryptography, federated learning research, and software engineering by Jifith Joseph."
+    />
+    <meta property="og:image" content="/images/og-portrait.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Jifith Joseph — Computer Science Engineer" />
+    <meta
+      name="twitter:description"
+      content="Cybersecurity, post-quantum cryptography, federated learning, and software engineering."
+    />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Typography (non-blocking preconnect) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Pre-paint theme initialization (Dark default unless explicitly saved as light) -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('theme');
+          if (saved !== 'light') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+
+    <!-- Structured Data (Person, no phone exposed) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Jifith Joseph",
+        "jobTitle": "Computer Science Engineer",
+        "email": "mailto:jifithjoseph10@gmail.com",
+        "alumniOf": [
+          {
+            "@type": "CollegeOrUniversity",
+            "name": "College of Engineering, Trivandrum"
+          },
+          {
+            "@type": "CollegeOrUniversity",
+            "name": "Amal Jyothi College of Engineering"
+          }
+        ],
+        "sameAs": [
+          "https://github.com/JJifith",
+          "https://www.linkedin.com/in/jifith-joseph/",
+          "https://www.instagram.com/jjifith/"
+        ],
+        "knowsAbout": [
+          "Cybersecurity",
+          "Post-Quantum Cryptography",
+          "Federated Learning",
+          "Machine Learning",
+          "Software Engineering"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
