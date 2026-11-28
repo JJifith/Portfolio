@@ -33,7 +33,7 @@ const CARD_VERT = `
     vAx = ax;
 
     // Flat across center & inner 2/3 of immediate left/right slides; subtle ~10% enlargement at outer corner (ax = 1.0)
-    float baseFrac = 0.085 * pow(min(ax, 1.15), 4.5);
+    float baseFrac = 0.085 * pow(max(min(ax, 1.15), 0.0001), 4.5);
     // Steeper inward turn for 4th cornermost slides (more toward front/viewer, halfway to perpendicular)
     float wing = max(ax - 0.98, 0.0);
     float wingSq = wing * wing;
@@ -41,7 +41,7 @@ const CARD_VERT = `
     float zTotal = min((baseFrac + wingFrac) * uCamZ, uCamZ - 1.9);
 
     // Monotonic horizontal foreshortening matching the steeper inward turn (max slope 4.33 < uHalfSpan 5.86)
-    float basePull = 0.32 * pow(min(ax, 1.0), 3.6);
+    float basePull = 0.32 * pow(max(min(ax, 1.0), 0.0001), 3.6);
     float wingPull = 1.95 * (wing / (0.45 + wing));
 
     vec3 bent;
@@ -59,7 +59,11 @@ const CARD_VERT = `
 `;
 
 const CARD_FRAG = `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
   precision mediump float;
+  #endif
   uniform sampler2D uMap;
   uniform float uChroma;
   uniform float uOpacity;
@@ -68,8 +72,10 @@ const CARD_FRAG = `
   varying vec2 vUv;
   varying float vAx;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  // Bounded fp16-safe grain hash (prevents NaN overflow on mobile Adreno/Mali/Apple GPUs)
+  float safeGrain(vec2 uv, float t) {
+    vec2 p = fract(uv * 29.0 + vec2(t * 0.17, t * 0.11));
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 437.5453);
   }
 
   void main() {
@@ -86,89 +92,99 @@ const CARD_FRAG = `
     float rim = smoothstep(0.92, 1.0, edgeDist) * smoothstep(0.96, 1.14, vAx);
     col += vec3(0.18, 0.82, 0.98) * rim * 0.22;
 
-    float grain = (hash(vUv * 420.0 + uTime * 2.0 * uMotion) - 0.5) * 0.022;
+    float grain = (safeGrain(vUv, uTime * uMotion) - 0.5) * 0.022;
     col += grain;
 
     gl_FragColor = vec4(col, uOpacity);
   }
 `;
 
+function configureCardTexture(tex: THREE.Texture): THREE.Texture {
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createSchematicCardTexture(project: ProjectEntry): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1280;
-  canvas.height = 800;
+  canvas.width = 1024;
+  canvas.height = 640;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 1280, 800);
+    const grad = ctx.createLinearGradient(0, 0, 1024, 640);
     grad.addColorStop(0, '#0A1329');
     grad.addColorStop(0.55, '#060B18');
     grad.addColorStop(1, '#101F3F');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1280, 800);
+    ctx.fillRect(0, 0, 1024, 640);
 
     ctx.strokeStyle = 'rgba(43, 217, 254, 0.11)';
     ctx.lineWidth = 1;
-    for (let x = 0; x <= 1280; x += 56) {
+    for (let x = 0; x <= 1024; x += 45) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, 800);
+      ctx.lineTo(x, 640);
       ctx.stroke();
     }
-    for (let y = 0; y <= 800; y += 56) {
+    for (let y = 0; y <= 640; y += 45) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.lineTo(1280, y);
+      ctx.lineTo(1024, y);
       ctx.stroke();
     }
 
     ctx.fillStyle = '#2BD9FE';
-    ctx.font = '600 28px monospace';
-    ctx.fillText(`SYSTEM ${project.indexLabel} · ${project.period.toUpperCase()}`, 76, 108);
+    ctx.font = '600 22px monospace';
+    ctx.fillText(`SYSTEM ${project.indexLabel} · ${project.period.toUpperCase()}`, 60, 86);
 
     ctx.fillStyle = '#F4F7FB';
-    ctx.font = '700 68px sans-serif';
+    ctx.font = '700 54px sans-serif';
     const words = project.title.split(' ');
     let line = '';
-    let y = 250;
+    let y = 200;
     for (const w of words) {
       const test = line ? `${line} ${w}` : w;
-      if (ctx.measureText(test).width > 1100) {
-        ctx.fillText(line, 76, y);
+      if (ctx.measureText(test).width > 880) {
+        ctx.fillText(line, 60, y);
         line = w;
-        y += 84;
+        y += 67;
       } else {
         line = test;
       }
     }
-    if (line) ctx.fillText(line, 76, y);
+    if (line) ctx.fillText(line, 60, y);
 
     ctx.fillStyle = '#97A6BA';
-    ctx.font = '400 32px sans-serif';
-    ctx.fillText(project.subtitle.slice(0, 58), 76, y + 66);
+    ctx.font = '400 26px sans-serif';
+    ctx.fillText(project.subtitle.slice(0, 58), 60, y + 53);
 
     const metrics = project.verifiedMetrics?.slice(0, 2) ?? [];
     metrics.forEach((m, idx) => {
-      const bx = 76 + idx * 380;
-      const by = 500;
+      const bx = 60 + idx * 304;
+      const by = 400;
       ctx.fillStyle = 'rgba(16, 24, 43, 0.96)';
       ctx.strokeStyle = 'rgba(43, 217, 254, 0.42)';
       ctx.lineWidth = 2;
-      ctx.fillRect(bx, by, 350, 128);
-      ctx.strokeRect(bx, by, 350, 128);
+      ctx.fillRect(bx, by, 280, 102);
+      ctx.strokeRect(bx, by, 280, 102);
       ctx.fillStyle = '#97A6BA';
-      ctx.font = '500 22px monospace';
-      ctx.fillText(m.label.toUpperCase(), bx + 24, by + 44);
+      ctx.font = '500 18px monospace';
+      ctx.fillText(m.label.toUpperCase(), bx + 20, by + 36);
       ctx.fillStyle = '#2BD9FE';
-      ctx.font = '700 38px sans-serif';
-      ctx.fillText(m.value, bx + 24, by + 98);
+      ctx.font = '700 30px sans-serif';
+      ctx.fillText(m.value, bx + 20, by + 78);
     });
 
     ctx.fillStyle = '#CBD5E1';
-    ctx.font = '500 26px monospace';
-    ctx.fillText(project.stack.slice(0, 5).join('  ·  '), 76, 720);
+    ctx.font = '500 21px monospace';
+    ctx.fillText(project.stack.slice(0, 5).join('  ·  '), 60, 576);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
+  configureCardTexture(tex);
   return tex;
 }
 
@@ -300,12 +316,11 @@ export function ProjectCarousel({ onSelectProject, selectedOpen }: ProjectCarous
 
     projects.forEach((proj) => {
       const cover = proj.screenshots?.[0]?.src;
-      const tex = cover ? loader.load(cover) : createSchematicCardTexture(proj);
-      tex.minFilter = THREE.LinearFilter;
-      textures.push(tex);
+      const schematicTex = createSchematicCardTexture(proj);
+      textures.push(schematicTex);
 
       const uniforms = {
-        uMap: { value: tex },
+        uMap: { value: schematicTex as THREE.Texture },
         uOffsetX: { value: 0 },
         uHalfSpan: { value: halfSpan },
         uCamZ: { value: 7.92 },
@@ -316,6 +331,14 @@ export function ProjectCarousel({ onSelectProject, selectedOpen }: ProjectCarous
         uTime: { value: 0 },
         uMotion: { value: motionEnabled ? 1 : 0 },
       };
+
+      if (cover) {
+        loader.load(cover, (loadedTex) => {
+          configureCardTexture(loadedTex);
+          textures.push(loadedTex);
+          uniforms.uMap.value = loadedTex;
+        });
+      }
 
       const mat = new THREE.ShaderMaterial({
         vertexShader: CARD_VERT,
@@ -334,11 +357,13 @@ export function ProjectCarousel({ onSelectProject, selectedOpen }: ProjectCarous
       const aspect = w / Math.max(h, 1);
       camera.aspect = aspect;
       const targetZ =
-        aspect < 1.6
-          ? 8.2
-          : aspect < 2.2
-            ? 8.4
-            : Math.max(6.2, Math.min(8.8, 24.0 / aspect));
+        aspect < 1.35
+          ? Math.min(11.6, Math.max(8.6, 11.4 / Math.max(aspect, 0.72)))
+          : aspect < 1.6
+            ? 8.2
+            : aspect < 2.2
+              ? 8.4
+              : Math.max(6.2, Math.min(8.8, 24.0 / aspect));
       camera.position.set(0, 0, targetZ);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);
@@ -526,6 +551,7 @@ export function ProjectCarousel({ onSelectProject, selectedOpen }: ProjectCarous
         <div
           tabIndex={0}
           role="region"
+          data-project-carousel="true"
           aria-label="Curved 3D project carousel. Use Left and Right arrows to browse, Enter to open."
           onWheel={onWheelStage}
           onPointerDown={onPointerDown}

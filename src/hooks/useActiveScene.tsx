@@ -96,7 +96,6 @@ export function ActiveSceneProvider({ children }: { children: ReactNode }) {
         if (document.body.style.overflow === 'hidden') return false;
         if (document.querySelector('[role="dialog"]')) return false;
         if (directorState.isChoreographyActive) return false;
-        if (window.innerWidth < 640) return true;
         if (
           directorState.phase === 'hero-idle' ||
           directorState.phase === 'hero-robot-ready' ||
@@ -136,7 +135,7 @@ export function ActiveSceneProvider({ children }: { children: ReactNode }) {
   }, [motionEnabled]);
 
   const jumpToChapter = (chapter: ChapterId) => {
-    const usePinned = motionEnabled && typeof window !== 'undefined' && window.innerWidth >= 640;
+    const usePinned = motionEnabled;
 
     if (!usePinned) {
       const target = document.getElementById(chapter);
@@ -185,7 +184,7 @@ export function ActiveSceneProvider({ children }: { children: ReactNode }) {
     const computeActive = () => {
       const vh = window.innerHeight || 800;
       const triggerY = vh * 0.42;
-      const usePinned = motionEnabled && window.innerWidth >= 640;
+      const usePinned = motionEnabled;
 
       if (usePinned) {
         const { phase, sheetY, sheetX } = directorState;

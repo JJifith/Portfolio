@@ -52,19 +52,27 @@ export function Navbar() {
 
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border/50 bg-bg/75 backdrop-blur-md">
         <div className="monograph-container flex h-16 sm:h-20 items-center justify-between gap-4">
-          {/* Top-Left Brand Mark (slow gentle fade-in after leaving Hero) */}
-          <a
-            id="nav-logo-anchor"
-            href="#identity"
-            aria-label="Jifith Joseph — Home"
-            data-cursor="HOME"
-            className={cn(
-              'inline-flex h-10 w-10 items-center justify-center rounded-sm transition-all duration-1000 ease-out',
-              showNavBrand ? 'opacity-100 scale-100 blur-0' : 'opacity-0 scale-90 blur-[2px] pointer-events-none'
-            )}
-          >
-            <BrandLogo size={34} />
-          </a>
+          {/* Top-Left Brand Mark + Mobile Robot Perch */}
+          <div className="flex items-center gap-2">
+            <a
+              id="nav-logo-anchor"
+              href="#identity"
+              aria-label="Jifith Joseph — Home"
+              data-cursor="HOME"
+              className={cn(
+                'inline-flex h-10 w-10 items-center justify-center rounded-sm transition-all duration-1000 ease-out',
+                showNavBrand ? 'opacity-100 scale-100 blur-0' : 'opacity-0 scale-90 blur-[2px] pointer-events-none'
+              )}
+            >
+              <BrandLogo size={34} />
+            </a>
+
+            <div
+              id="robot-home-anchor-mobile"
+              aria-hidden="true"
+              className="inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center"
+            />
+          </div>
 
           {/* Center Desktop Navigation with Left-of-Home Robot Perch + Animated Underline */}
           <nav aria-label="Primary" className="hidden md:flex items-center gap-3 lg:gap-6">

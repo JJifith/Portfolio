@@ -55,16 +55,8 @@ export function PortraitParticleReveal({
   const isDarkRef = useRef(isDark);
   isDarkRef.current = isDark;
 
-  const [isPinnedStage, setIsPinnedStage] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
-  );
+  const isPinnedStage = motionEnabled;
   const [fieldReady, setFieldReady] = useState(false);
-
-  useEffect(() => {
-    const onResize = () => setIsPinnedStage(window.innerWidth >= 640);
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const { scrollYProgress: mobileProgress } = useScroll({
     target: containerRef,

@@ -180,7 +180,10 @@ export function Education({
 
   if (embedded) {
     return (
-      <div className="monograph-container w-full max-h-[calc(100svh-5rem)] overflow-y-auto py-4 pt-16 lg:overflow-visible lg:pt-20">
+      <div
+        data-stage-scroll
+        className="monograph-container w-full max-h-[calc(100svh-4rem)] overflow-y-auto overscroll-contain py-4 pt-16 lg:overflow-visible lg:pt-20"
+      >
         <EducationContent
           revealProgress={revealProgress}
           motionEnabled={motionEnabled}

@@ -311,7 +311,10 @@ export function Experience({
 
   if (embedded) {
     return (
-      <div className="monograph-container w-full py-4 pt-20">
+      <div
+        data-stage-scroll
+        className="monograph-container w-full max-h-[100svh] overflow-y-auto overscroll-contain py-4 pt-20 lg:overflow-visible"
+      >
         <ExperienceDossier
           revealProgress={revealProgress}
           exitProgress={exitProgress}

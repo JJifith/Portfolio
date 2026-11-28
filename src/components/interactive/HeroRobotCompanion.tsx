@@ -1180,7 +1180,7 @@ export function HeroRobotCompanion() {
       rafId = requestAnimationFrame(tick);
 
       const carrier = carrierRef.current;
-      if (!carrier || window.innerWidth < 640) {
+      if (!carrier) {
         setVisibleSafe(false);
         setCloneVisibleSafe(false);
         setSuitcaseStateSafe(false, false);
@@ -1188,14 +1188,23 @@ export function HeroRobotCompanion() {
         return;
       }
 
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+      const isCompact = winW < 640;
+      const homeScale = isCompact ? 0.9 : 1;
+      const actionScale = isCompact ? 1.14 : 1.48;
+
       let homeX = 0;
       let homeY = 0;
-      const anchor = document.getElementById('robot-home-anchor');
-      const anchorRect = anchor?.getBoundingClientRect();
+      const desktopAnchorRect = document.getElementById('robot-home-anchor')?.getBoundingClientRect();
+      const mobileAnchorRect = document.getElementById('robot-home-anchor-mobile')?.getBoundingClientRect();
 
-      if (anchorRect && anchorRect.width > 0 && anchorRect.height > 0) {
-        homeX = anchorRect.left + anchorRect.width / 2;
-        homeY = anchorRect.top + anchorRect.height / 2;
+      if (desktopAnchorRect && desktopAnchorRect.width > 0 && desktopAnchorRect.height > 0) {
+        homeX = desktopAnchorRect.left + desktopAnchorRect.width / 2;
+        homeY = desktopAnchorRect.top + desktopAnchorRect.height / 2;
+      } else if (mobileAnchorRect && mobileAnchorRect.width > 0 && mobileAnchorRect.height > 0) {
+        homeX = mobileAnchorRect.left + mobileAnchorRect.width / 2;
+        homeY = mobileAnchorRect.top + mobileAnchorRect.height / 2;
       } else {
         const logoRect = document.getElementById('nav-logo-anchor')?.getBoundingClientRect();
         if (!logoRect || logoRect.width <= 0) {
@@ -1203,14 +1212,11 @@ export function HeroRobotCompanion() {
           hideWires();
           return;
         }
-        homeX = logoRect.right + 44;
+        homeX = logoRect.right + (isCompact ? 28 : 44);
         homeY = logoRect.top + logoRect.height / 2;
       }
 
       setVisibleSafe(true);
-
-      const winW = window.innerWidth;
-      const winH = window.innerHeight;
       const vLip = document.getElementById('about-lift-lip');
       const hLip = document.getElementById('about-peel-lip');
       const rLip = document.getElementById('research-right-lip');
@@ -1222,7 +1228,7 @@ export function HeroRobotCompanion() {
         hideWires();
         carrier.style.zIndex = '50';
         setPoseSafe('home');
-        applyKinematicTransform(carrier, homeX, homeY, 0, 1, 0.99);
+        applyKinematicTransform(carrier, homeX, homeY, 0, homeScale, 0.99);
         return;
       }
 
@@ -1308,9 +1314,10 @@ export function HeroRobotCompanion() {
       setSuitcaseStateSafe(directorState.suitcaseVisible, directorState.suitcaseOpen);
 
       if (suitcaseRef.current && directorState.suitcaseVisible) {
-        const suitX = Math.max(84, winW * 0.14);
-        const suitY = winH * 0.60;
-        suitcaseRef.current.style.transform = `translate3d(${suitX.toFixed(1)}px, ${suitY.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.25)`;
+        const suitX = isCompact ? 40 : Math.max(84, winW * 0.14);
+        const suitY = isCompact ? winH - 76 : winH * 0.60;
+        const suitScale = isCompact ? 0.95 : 1.25;
+        suitcaseRef.current.style.transform = `translate3d(${suitX.toFixed(1)}px, ${suitY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${suitScale})`;
       }
 
       const midX = winW / 2;
@@ -1325,16 +1332,17 @@ export function HeroRobotCompanion() {
       if (dPose === 'fly-down') {
         hideWires();
         const t = easeInOutCubic(p);
+        const suitTargetX = isCompact ? 40 : Math.max(84, winW * 0.14);
         const targetX =
           directorState.phase === 'auto-research-to-toolkit'
             ? midX
             : directorState.phase === 'auto-toolkit-to-edu'
-              ? Math.max(84, winW * 0.14)
+              ? suitTargetX
               : midX;
         const targetY =
           directorState.phase === 'auto-research-to-toolkit' || directorState.phase === 'auto-toolkit-to-edu'
             ? winH * 0.48
-            : lipTop - 42;
+            : lipTop - (isCompact ? 34 : 42);
         const bez = cubicBezier2D(
           tr.fromX,
           tr.fromY,
@@ -1349,7 +1357,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.72 ? easeInOutCubic((t - 0.72) / 0.28) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.48 - tr.fromScale) * t;
+        const s = tr.fromScale + (actionScale - tr.fromScale) * t;
         setPoseSafe('fly-down');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
@@ -1357,34 +1365,34 @@ export function HeroRobotCompanion() {
 
       if (dPose === 'stand-wait') {
         const waitBob = Math.sin(now * 0.004) * 1.4;
-        const y = lipTop - 42 + waitBob;
+        const y = lipTop - (isCompact ? 34 : 42) + waitBob;
         setPoseSafe('stand-wait');
-        const k = applyKinematicTransform(carrier, midX, y, 0, 1.48, 0.28);
-        showVerticalWire(k.x, k.y + 23, lipTop);
+        const k = applyKinematicTransform(carrier, midX, y, 0, actionScale, 0.28);
+        showVerticalWire(k.x, k.y + (isCompact ? 18 : 23), lipTop);
         return;
       }
 
       if (dPose === 'pull-1hand') {
-        const y = Math.max(lipTop - 45, 102);
+        const y = Math.max(lipTop - (isCompact ? 36 : 45), 96);
         setPoseSafe('pull-1hand');
-        const k = applyKinematicTransform(carrier, midX, y, 0, 1.48, 0.26);
-        showVerticalWire(k.x + 9, k.y + 24, lipTop);
+        const k = applyKinematicTransform(carrier, midX, y, 0, actionScale, 0.26);
+        showVerticalWire(k.x + (isCompact ? 7 : 9), k.y + (isCompact ? 19 : 24), lipTop);
         return;
       }
 
       if (dPose === 'pull-2hand') {
-        const y = Math.max(lipTop - 47, 102);
+        const y = Math.max(lipTop - (isCompact ? 38 : 47), 96);
         const trembleX = Math.sin(now * 0.032) * 1.25;
         setPoseSafe('pull-2hand');
-        const k = applyKinematicTransform(carrier, midX + trembleX, y, 0, 1.48, 0.26);
-        showVerticalWire(k.x, k.y + 24, lipTop);
+        const k = applyKinematicTransform(carrier, midX + trembleX, y, 0, actionScale, 0.26);
+        showVerticalWire(k.x, k.y + (isCompact ? 19 : 24), lipTop);
         return;
       }
 
       if (dPose === 'fly-to-right') {
         hideWires();
         const t = easeInOutCubic(p);
-        const targetX = directorState.phase === 'experience-active' ? lineRightX : winW - 44;
+        const targetX = directorState.phase === 'experience-active' ? lineRightX : winW - (isCompact ? 32 : 44);
         const targetY = directorState.phase === 'experience-active' ? lineBootY : midY;
         const bez = cubicBezier2D(
           tr.fromX,
@@ -1400,24 +1408,24 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.78 ? easeInOutCubic((t - 0.78) / 0.22) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.48 - tr.fromScale) * t;
+        const s = tr.fromScale + (actionScale - tr.fromScale) * t;
         setPoseSafe('fly-to-right');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
       }
 
       if (dPose === 'superman-pull') {
-        const robotX = clamp(lipX - 48, 56, winW - 44);
+        const robotX = clamp(lipX - (isCompact ? 36 : 48), isCompact ? 34 : 56, winW - (isCompact ? 32 : 44));
         setPoseSafe('superman-pull');
-        const k = applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.36);
-        showHorizontalWire(k.x + 29, k.y, Math.min(lipX, winW));
+        const k = applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.36);
+        showHorizontalWire(k.x + (isCompact ? 22 : 29), k.y, Math.min(lipX, winW));
         return;
       }
 
       if (dPose === 'fly-to-left') {
         hideWires();
         const t = easeInOutCubic(p);
-        const targetX = clamp(resEdgeX + 46, 48, winW * 0.35);
+        const targetX = clamp(resEdgeX + 46, isCompact ? 32 : 48, winW * 0.35);
         const bez = cubicBezier2D(
           tr.fromX,
           tr.fromY,
@@ -1432,42 +1440,42 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.78 ? easeInOutCubic((t - 0.78) / 0.22) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.48 - tr.fromScale) * t;
+        const s = tr.fromScale + (actionScale - tr.fromScale) * t;
         setPoseSafe('fly-to-left');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
       }
 
       if (dPose === 'superman-pull-right') {
-        const robotX = clamp(lipX + 48, 54, winW - 44);
+        const robotX = clamp(lipX + (isCompact ? 36 : 48), isCompact ? 32 : 54, winW - (isCompact ? 32 : 44));
         setPoseSafe('superman-pull-right');
-        const k = applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.36);
-        showHorizontalWire(Math.max(0, lipX), k.y, k.x - 29);
+        const k = applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.36);
+        showHorizontalWire(Math.max(0, lipX), k.y, k.x - (isCompact ? 22 : 29));
         return;
       }
 
       // Research Box Forward: horizontal airborne 1-hand -> horizontal chin-strain -> vault left -> brace -> turbo
       if (dPose === 'h-pull-1hand') {
-        const robotX = clamp(resEdgeX + 52, 56, winW - 48);
+        const robotX = clamp(resEdgeX + (isCompact ? 40 : 52), isCompact ? 34 : 56, winW - (isCompact ? 34 : 48));
         setPoseSafe('h-pull-1hand');
-        const k = applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.36);
-        showHorizontalWire(Math.max(0, resEdgeX), k.y, k.x - 28);
+        const k = applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.36);
+        showHorizontalWire(Math.max(0, resEdgeX), k.y, k.x - (isCompact ? 22 : 28));
         return;
       }
 
       if (dPose === 'h-pull-2hand-strain') {
         const strainTrembleX = Math.sin(now * 0.042) * 1.8;
-        const robotX = clamp(resEdgeX + 54 + strainTrembleX, 56, winW - 48);
+        const robotX = clamp(resEdgeX + (isCompact ? 42 : 54) + strainTrembleX, isCompact ? 34 : 56, winW - (isCompact ? 34 : 48));
         setPoseSafe('h-pull-2hand-strain');
-        const k = applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.38);
-        showHorizontalWire(Math.max(0, resEdgeX), k.y, k.x - 28);
+        const k = applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.38);
+        showHorizontalWire(Math.max(0, resEdgeX), k.y, k.x - (isCompact ? 22 : 28));
         return;
       }
 
       if (dPose === 'vault-left') {
         hideWires();
         const t = easeInOutCubic(p);
-        const targetX = clamp(resEdgeX - 46, 46, winW - 80);
+        const targetX = clamp(resEdgeX - (isCompact ? 34 : 46), isCompact ? 32 : 46, winW - (isCompact ? 56 : 80));
         const bez = cubicBezier2D(
           tr.fromX,
           tr.fromY,
@@ -1483,56 +1491,56 @@ export function HeroRobotCompanion() {
         const flare = t > 0.72 ? easeInOutCubic((t - 0.72) / 0.28) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
         setPoseSafe('vault-left');
-        applyKinematicTransform(carrier, bez.x, bez.y, rot, 1.48, 0.99);
+        applyKinematicTransform(carrier, bez.x, bez.y, rot, actionScale, 0.99);
         return;
       }
 
       if (dPose === 'h-push-brace') {
         hideWires();
         const trembleX = Math.sin(now * 0.045) * 1.3;
-        const robotX = clamp(resEdgeX - 44 + trembleX, 42, winW - 48);
+        const robotX = clamp(resEdgeX - (isCompact ? 34 : 44) + trembleX, isCompact ? 30 : 42, winW - (isCompact ? 34 : 48));
         setPoseSafe('h-push-brace');
-        applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.36);
+        applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.36);
         return;
       }
 
       if (dPose === 'h-push-turbo') {
         hideWires();
         const shudder = Math.sin(now * 0.05) * 1.4;
-        const robotX = clamp(resEdgeX - 42, 44, winW - 46);
+        const robotX = clamp(resEdgeX - (isCompact ? 32 : 42), isCompact ? 30 : 44, winW - (isCompact ? 34 : 46));
         setPoseSafe('h-push-turbo');
-        applyKinematicTransform(carrier, robotX, midY + shudder, 0, 1.52, 0.42);
+        applyKinematicTransform(carrier, robotX, midY + shudder, 0, actionScale + 0.04, 0.42);
         return;
       }
 
       // Research Box Reverse: solo horizontal pull -> Jutsu Sign -> Dual Pull -> Clone Hug
       if (dPose === 'h-pull-left-2hand') {
         const tremble = Math.sin(now * 0.038) * 1.5;
-        const robotX = clamp(resEdgeX - 54 + tremble, 54, winW - 46);
+        const robotX = clamp(resEdgeX - (isCompact ? 40 : 54) + tremble, isCompact ? 34 : 54, winW - (isCompact ? 34 : 46));
         setPoseSafe('h-pull-left-2hand');
-        const k = applyKinematicTransform(carrier, robotX, midY, 0, 1.48, 0.36);
-        showHorizontalWire(k.x + 28, k.y, Math.min(winW, resEdgeX));
+        const k = applyKinematicTransform(carrier, robotX, midY, 0, actionScale, 0.36);
+        showHorizontalWire(k.x + (isCompact ? 22 : 28), k.y, Math.min(winW, resEdgeX));
         return;
       }
 
       if (dPose === 'jutsu-sign') {
         hideWires();
         const focusBob = Math.sin(now * 0.015) * 1.8;
-        const robotX = clamp(resEdgeX - 88, 64, winW - 64);
+        const robotX = clamp(resEdgeX - (isCompact ? 62 : 88), isCompact ? 44 : 64, winW - (isCompact ? 44 : 64));
         setPoseSafe('jutsu-sign');
-        applyKinematicTransform(carrier, robotX, midY + focusBob, 0, 1.48, 0.28);
+        applyKinematicTransform(carrier, robotX, midY + focusBob, 0, actionScale, 0.28);
         return;
       }
 
       if (dPose === 'dual-pull-left') {
-        const leadX = clamp(resEdgeX - 52, 56, winW - 46);
+        const leadX = clamp(resEdgeX - (isCompact ? 40 : 52), isCompact ? 34 : 56, winW - (isCompact ? 34 : 46));
         setPoseSafe('dual-pull-left');
-        const k = applyKinematicTransform(carrier, leadX, midY - 12, 0, 1.48, 0.36);
-        showHorizontalWire(k.x + 28, midY, Math.min(winW, resEdgeX));
+        const k = applyKinematicTransform(carrier, leadX, midY - 12, 0, actionScale, 0.36);
+        showHorizontalWire(k.x + (isCompact ? 22 : 28), midY, Math.min(winW, resEdgeX));
         if (cloneCarrierRef.current) {
-          const cx = clamp(leadX - 44, 34, winW - 76);
+          const cx = clamp(leadX - (isCompact ? 34 : 44), isCompact ? 26 : 34, winW - (isCompact ? 54 : 76));
           const cy = midY + 24;
-          cloneCarrierRef.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.48)`;
+          cloneCarrierRef.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${actionScale})`;
         }
         return;
       }
@@ -1540,13 +1548,13 @@ export function HeroRobotCompanion() {
       if (dPose === 'clone-hug') {
         hideWires();
         const t = easeOutCubic(p);
-        const meetX = Math.max(88, winW * 0.09);
+        const meetX = isCompact ? 56 : Math.max(88, winW * 0.09);
         const origX = tr.fromX + (meetX - 18 - tr.fromX) * t;
         const cloneTargetX = meetX + 18;
         setPoseSafe('clone-hug');
-        applyKinematicTransform(carrier, origX, midY, 8 * t, 1.48, 0.99);
+        applyKinematicTransform(carrier, origX, midY, 8 * t, actionScale, 0.99);
         if (cloneCarrierRef.current) {
-          cloneCarrierRef.current.style.transform = `translate3d(${cloneTargetX.toFixed(1)}px, ${midY.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(-8 * t).toFixed(1)}deg) scale(1.48)`;
+          cloneCarrierRef.current.style.transform = `translate3d(${cloneTargetX.toFixed(1)}px, ${midY.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(-8 * t).toFixed(1)}deg) scale(${actionScale})`;
         }
         return;
       }
@@ -1556,23 +1564,23 @@ export function HeroRobotCompanion() {
         hideWires();
         const bob = Math.sin(now * 0.004) * 2.5;
         setPoseSafe('think-pose');
-        applyKinematicTransform(carrier, midX, winH * 0.44 + bob, 0, 1.56, 0.28);
+        applyKinematicTransform(carrier, midX, winH * 0.44 + bob, 0, actionScale + 0.08, 0.28);
         return;
       }
 
       if (dPose === 'snap-magic') {
         hideWires();
         setPoseSafe('snap-magic');
-        applyKinematicTransform(carrier, tr.fromX, tr.fromY, Math.sin(p * Math.PI) * 5, 1.54, 0.28);
+        applyKinematicTransform(carrier, tr.fromX, tr.fromY, Math.sin(p * Math.PI) * 5, actionScale + 0.06, 0.28);
         return;
       }
 
       if (dPose === 'suitcase-swap') {
         hideWires();
-        const suitX = Math.max(84, winW * 0.14);
-        const suitY = winH * 0.56;
+        const suitX = isCompact ? 40 : Math.max(84, winW * 0.14);
+        const suitY = isCompact ? winH - 76 : winH * 0.56;
         setPoseSafe('suitcase-swap');
-        applyKinematicTransform(carrier, suitX + 38, suitY - 12, -8, 1.48, 0.28);
+        applyKinematicTransform(carrier, suitX + (isCompact ? 28 : 38), suitY - 12, -8, actionScale, 0.28);
         return;
       }
 
@@ -1597,21 +1605,24 @@ export function HeroRobotCompanion() {
 
         const blockEl = blockId ? document.querySelector(`[data-spray-block="${blockId}"]`) : null;
         const rect = blockEl?.getBoundingClientRect();
+        const minXBound = isCompact ? 26 : 46;
+        const maxXBound = winW - (isCompact ? 48 : 92);
+        const sprayOff = isCompact ? 26 : 40;
 
         const stops3: Array<[number, number]> =
           rect && rect.width > 20
             ? [
                 [
-                  clamp(rect.left + Math.min(34, rect.width * 0.14) - 38, 46, winW - 92),
-                  clamp(rect.top + Math.max(20, rect.height * 0.30), 92, winH - 74),
+                  clamp(rect.left + Math.min(34, rect.width * 0.14) - sprayOff, minXBound, maxXBound),
+                  clamp(rect.top + Math.max(20, rect.height * 0.30), 86, winH - 64),
                 ],
                 [
-                  clamp(rect.left + rect.width * 0.46 - 40, 46, winW - 92),
-                  clamp(rect.top + rect.height * 0.44, 92, winH - 74),
+                  clamp(rect.left + rect.width * 0.46 - sprayOff, minXBound, maxXBound),
+                  clamp(rect.top + rect.height * 0.44, 86, winH - 64),
                 ],
                 [
-                  clamp(rect.left + Math.min(rect.width - 26, rect.width * 0.76) - 42, 46, winW - 92),
-                  clamp(rect.top + Math.min(rect.height - 14, rect.height * 0.68), 92, winH - 74),
+                  clamp(rect.left + Math.min(rect.width - 26, rect.width * 0.76) - sprayOff, minXBound, maxXBound),
+                  clamp(rect.top + Math.min(rect.height - 14, rect.height * 0.68), 86, winH - 64),
                 ],
               ]
             : [
@@ -1624,24 +1635,24 @@ export function HeroRobotCompanion() {
         const stops: Array<[number, number]> = useFiveStops && rect && rect.width > 20
           ? [
               [
-                clamp(rect.left + Math.min(32, rect.width * 0.12) - 40, 46, winW - 92),
-                clamp(rect.top + Math.max(18, rect.height * 0.26), 92, winH - 74),
+                clamp(rect.left + Math.min(32, rect.width * 0.12) - sprayOff, minXBound, maxXBound),
+                clamp(rect.top + Math.max(18, rect.height * 0.26), 86, winH - 64),
               ],
               [
-                clamp(rect.left + rect.width * 0.48 - 40, 46, winW - 92),
-                clamp(rect.top + Math.max(20, rect.height * 0.28), 92, winH - 74),
+                clamp(rect.left + rect.width * 0.48 - sprayOff, minXBound, maxXBound),
+                clamp(rect.top + Math.max(20, rect.height * 0.28), 86, winH - 64),
               ],
               [
-                clamp(rect.left + rect.width * 0.78 - 42, 46, winW - 92),
-                clamp(rect.top + Math.max(22, rect.height * 0.32), 92, winH - 74),
+                clamp(rect.left + rect.width * 0.78 - sprayOff, minXBound, maxXBound),
+                clamp(rect.top + Math.max(22, rect.height * 0.32), 86, winH - 64),
               ],
               [
-                clamp(rect.left + rect.width * 0.22 - 40, 46, winW - 92),
-                clamp(rect.top + Math.min(rect.height - 14, rect.height * 0.72), 92, winH - 74),
+                clamp(rect.left + rect.width * 0.22 - sprayOff, minXBound, maxXBound),
+                clamp(rect.top + Math.min(rect.height - 14, rect.height * 0.72), 86, winH - 64),
               ],
               [
-                clamp(rect.left + rect.width * 0.68 - 42, 46, winW - 92),
-                clamp(rect.top + Math.min(rect.height - 12, rect.height * 0.74), 92, winH - 74),
+                clamp(rect.left + rect.width * 0.68 - sprayOff, minXBound, maxXBound),
+                clamp(rect.top + Math.min(rect.height - 12, rect.height * 0.74), 86, winH - 64),
               ],
             ]
           : stops3;
@@ -1682,7 +1693,7 @@ export function HeroRobotCompanion() {
         }
 
         setPoseSafe(dPose);
-        applyKinematicTransform(carrier, tx, ty, rot, 1.5, dPose === 'spray-move' ? 0.32 : 0.36);
+        applyKinematicTransform(carrier, tx, ty, rot, actionScale + 0.02, dPose === 'spray-move' ? 0.32 : 0.36);
         return;
       }
 
@@ -1692,7 +1703,12 @@ export function HeroRobotCompanion() {
         const t = easeInOutCubic(p);
         const boxEl = document.getElementById('contact-message-box');
         const boxRect = boxEl?.getBoundingClientRect();
-        const destX = boxRect && boxRect.width > 0 ? boxRect.right - 34 : winW * 0.68;
+        const destX =
+          boxRect && boxRect.width > 0
+            ? isCompact
+              ? boxRect.right - 44
+              : boxRect.right - 34
+            : winW * 0.68;
         const destY = boxRect && boxRect.height > 0 ? boxRect.top + 34 : winH * 0.45;
         const sp = catmullRomSpline(
           [
@@ -1708,7 +1724,8 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(sp.vx, sp.vy);
         const flare = t > 0.84 ? easeInOutCubic((t - 0.84) / 0.16) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.28 - tr.fromScale) * t;
+        const endScale = isCompact ? 1.05 : 1.28;
+        const s = tr.fromScale + (endScale - tr.fromScale) * t;
         setPoseSafe('scenic-road');
         applyKinematicTransform(carrier, sp.x, sp.y, rot, s, 0.99);
         return;
@@ -1719,15 +1736,24 @@ export function HeroRobotCompanion() {
         hideWires();
         const boxEl = document.getElementById('contact-message-box');
         const b = boxEl?.getBoundingClientRect();
+        const narrowBox = isCompact || (b ? b.left < 36 : false);
         const spots =
           b && b.width > 40
-            ? [
-                { hx: b.right - 28, hy: b.top + 28, px: b.right + 26, py: b.top - 22, rot: 38 },
-                { hx: b.left + 28, hy: b.top + b.height * 0.42, px: b.left - 28, py: b.top + b.height * 0.42, rot: -80 },
-                { hx: b.left + 28, hy: b.top + 28, px: b.left - 26, py: b.top - 22, rot: -38 },
-                { hx: b.right - 28, hy: b.top + b.height * 0.54, px: b.right + 28, py: b.top + b.height * 0.54, rot: 80 },
-                { hx: b.left + 28, hy: b.bottom - 28, px: b.left - 24, py: b.bottom + 22, rot: -135 },
-              ]
+            ? narrowBox
+              ? [
+                  { hx: b.right - 34, hy: b.top + 26, px: b.right - 14, py: b.top - 20, rot: 22 },
+                  { hx: b.left + b.width * 0.5, hy: b.top + 24, px: b.left + b.width * 0.5, py: b.top - 22, rot: 0 },
+                  { hx: b.left + 34, hy: b.top + 26, px: b.left + 14, py: b.top - 20, rot: -22 },
+                  { hx: b.left + 36, hy: b.bottom - 26, px: b.left + 18, py: b.bottom + 20, rot: -155 },
+                  { hx: b.right - 36, hy: b.bottom - 26, px: b.right - 18, py: b.bottom + 20, rot: 155 },
+                ]
+              : [
+                  { hx: b.right - 28, hy: b.top + 28, px: b.right + 26, py: b.top - 22, rot: 38 },
+                  { hx: b.left + 28, hy: b.top + b.height * 0.42, px: b.left - 28, py: b.top + b.height * 0.42, rot: -80 },
+                  { hx: b.left + 28, hy: b.top + 28, px: b.left - 26, py: b.top - 22, rot: -38 },
+                  { hx: b.right - 28, hy: b.top + b.height * 0.54, px: b.right + 28, py: b.top + b.height * 0.54, rot: 80 },
+                  { hx: b.left + 28, hy: b.bottom - 28, px: b.left - 24, py: b.bottom + 22, rot: -135 },
+                ]
             : [{ hx: winW * 0.7, hy: winH * 0.5, px: winW * 0.76, py: winH * 0.46, rot: 32 }];
 
         const pk = peekStateRef.current;
@@ -1774,7 +1800,7 @@ export function HeroRobotCompanion() {
           y = spot.py + (spot.hy - spot.py) * inT;
         }
         setPoseSafe('contact-peekaboo');
-        applyKinematicTransform(carrier, x, y, rot, 1.24, 0.99);
+        applyKinematicTransform(carrier, x, y, rot, isCompact ? 1.02 : 1.24, 0.99);
         return;
       }
 
@@ -1796,7 +1822,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.72 ? easeInOutCubic((t - 0.72) / 0.28) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.48 - tr.fromScale) * t;
+        const s = tr.fromScale + (actionScale - tr.fromScale) * t;
         setPoseSafe('fly-to-top');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
@@ -1804,18 +1830,18 @@ export function HeroRobotCompanion() {
 
       if (dPose === 'push-down') {
         hideWires();
-        const y = Math.max(76, lipTop - 42);
+        const y = Math.max(76, lipTop - (isCompact ? 34 : 42));
         setPoseSafe('push-down');
-        applyKinematicTransform(carrier, midX, y, 0, 1.48, 0.32);
+        applyKinematicTransform(carrier, midX, y, 0, actionScale, 0.32);
         return;
       }
 
       if (dPose === 'push-turbo') {
         hideWires();
         const shudder = Math.sin(now * 0.045) * 1.4;
-        const y = lipTop - 42;
+        const y = lipTop - (isCompact ? 34 : 42);
         setPoseSafe('push-turbo');
-        applyKinematicTransform(carrier, midX + shudder, y, 0, 1.52, 0.38);
+        applyKinematicTransform(carrier, midX + shudder, y, 0, actionScale + 0.04, 0.38);
         return;
       }
 
@@ -1823,18 +1849,18 @@ export function HeroRobotCompanion() {
         hideWires();
         const hopY =
           p < 0.62
-            ? -Math.sin((p / 0.62) * Math.PI) * 62
+            ? -Math.sin((p / 0.62) * Math.PI) * (isCompact ? 46 : 62)
             : Math.sin(((p - 0.62) / 0.38) * Math.PI) * 4;
-        const y = lipTop - 42 + hopY;
+        const y = lipTop - (isCompact ? 34 : 42) + hopY;
         setPoseSafe('stomp-jump');
-        applyKinematicTransform(carrier, midX, y, 0, 1.48, 0.99);
+        applyKinematicTransform(carrier, midX, y, 0, actionScale, 0.99);
         return;
       }
 
       if (dPose === 'smile-happy') {
         hideWires();
         const joyBob = Math.sin(p * Math.PI * 3) * 4;
-        const s = 1 + 0.22 * easeOutCubic(p);
+        const s = homeScale + 0.18 * easeOutCubic(p);
         setPoseSafe('smile-happy');
         applyKinematicTransform(carrier, homeX, homeY + 12 + joyBob, Math.sin(p * Math.PI * 2) * 7, s, 0.42);
         return;
@@ -1847,10 +1873,10 @@ export function HeroRobotCompanion() {
         const bez = cubicBezier2D(
           tr.fromX,
           tr.fromY,
-          Math.max(40, tr.fromX - 110),
+          Math.max(30, tr.fromX - (isCompact ? 48 : 110)),
           tr.fromY + 130,
-          lineLeftX + 36,
-          targetY - 220,
+          lineLeftX + 24,
+          targetY - 180,
           lineLeftX,
           targetY,
           t
@@ -1858,7 +1884,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.76 ? easeInOutCubic((t - 0.76) / 0.24) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1.48 - tr.fromScale) * t;
+        const s = tr.fromScale + (actionScale - tr.fromScale) * t;
         setPoseSafe('smile-jump');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
@@ -1869,7 +1895,7 @@ export function HeroRobotCompanion() {
         const t = easeInOutCubic(p);
         const curX = lineLeftX + (lineRightX - lineLeftX) * t;
         setPoseSafe('moonwalk-lr');
-        applyKinematicTransform(carrier, curX, lineBootY, 0, 1.48, 0.99);
+        applyKinematicTransform(carrier, curX, lineBootY, 0, actionScale, 0.99);
         return;
       }
 
@@ -1879,7 +1905,7 @@ export function HeroRobotCompanion() {
         const jumpHeight = cycle < 0.48 ? Math.sin((cycle / 0.48) * Math.PI) * 18 : 0;
         const waveRock = cycle >= 0.48 ? Math.sin(((cycle - 0.48) / 0.52) * Math.PI * 2) * 6 : 0;
         setPoseSafe('exp-perch-cheer');
-        applyKinematicTransform(carrier, lineRightX, lineBootY - jumpHeight, waveRock, 1.46, 0.38);
+        applyKinematicTransform(carrier, lineRightX, lineBootY - jumpHeight, waveRock, actionScale - 0.02, 0.38);
         return;
       }
 
@@ -1887,7 +1913,7 @@ export function HeroRobotCompanion() {
         hideWires();
         const droop = Math.sin(p * Math.PI) * 3;
         setPoseSafe('sad-pose');
-        applyKinematicTransform(carrier, lineRightX, lineBootY + droop, -8, 1.44, 0.35);
+        applyKinematicTransform(carrier, lineRightX, lineBootY + droop, -8, actionScale - 0.04, 0.35);
         return;
       }
 
@@ -1896,7 +1922,7 @@ export function HeroRobotCompanion() {
         const t = easeInOutCubic(p);
         const curX = lineRightX + (lineLeftX - lineRightX) * t;
         setPoseSafe('moonwalk-rl');
-        applyKinematicTransform(carrier, curX, lineBootY, 0, 1.48, 0.99);
+        applyKinematicTransform(carrier, curX, lineBootY, 0, actionScale, 0.99);
         return;
       }
 
@@ -1904,7 +1930,7 @@ export function HeroRobotCompanion() {
         hideWires();
         const isAboutCelebrate = directorState.phase === 'about-active' && p < 0.52;
         setPoseSafe(isAboutCelebrate ? 'wipe' : 'wave');
-        applyKinematicTransform(carrier, tr.fromX, tr.fromY, 0, 1.48, 0.28);
+        applyKinematicTransform(carrier, tr.fromX, tr.fromY, 0, actionScale, 0.28);
         return;
       }
 
@@ -1924,7 +1950,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(q.vx, q.vy);
         const flare = t > 0.80 ? easeInOutCubic((t - 0.80) / 0.20) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1 - tr.fromScale) * easeOutCubic(t);
+        const s = tr.fromScale + (homeScale - tr.fromScale) * easeOutCubic(t);
         setPoseSafe('fly-home-zigzag');
         applyKinematicTransform(carrier, q.x, q.y, rot, s, 0.99);
         return;
@@ -1933,13 +1959,13 @@ export function HeroRobotCompanion() {
       if (dPose === 'fly-home') {
         hideWires();
         const t = easeInOutCubic(p);
-        const loopOffset = tr.fromY > winH * 0.35 ? Math.sin(p * Math.PI * 2) * 68 : 0;
+        const loopOffset = tr.fromY > winH * 0.35 ? Math.sin(p * Math.PI * 2) * (isCompact ? 36 : 68) : 0;
         const bez = cubicBezier2D(
           tr.fromX,
           tr.fromY,
-          tr.fromX - 75,
+          tr.fromX - (isCompact ? 38 : 75),
           tr.fromY - 40,
-          homeX + 80,
+          homeX + (isCompact ? 42 : 80),
           homeY + 115,
           homeX,
           homeY,
@@ -1950,7 +1976,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.74 ? easeInOutCubic((t - 0.74) / 0.26) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1 - tr.fromScale) * easeOutCubic(t);
+        const s = tr.fromScale + (homeScale - tr.fromScale) * easeOutCubic(t);
         setPoseSafe('fly-home');
         applyKinematicTransform(carrier, lx, ly, rot, s, 0.99);
         return;
@@ -1973,7 +1999,7 @@ export function HeroRobotCompanion() {
         const pathRot = tangentHeadingDeg(bez.vx, bez.vy);
         const flare = t > 0.76 ? easeInOutCubic((t - 0.76) / 0.24) : 0;
         const rot = lerpAngleDeg(pathRot, 0, flare);
-        const s = tr.fromScale + (1 - tr.fromScale) * easeOutCubic(t);
+        const s = tr.fromScale + (homeScale - tr.fromScale) * easeOutCubic(t);
         setPoseSafe('fly-home-alt');
         applyKinematicTransform(carrier, bez.x, bez.y, rot, s, 0.99);
         return;
@@ -1988,11 +2014,11 @@ export function HeroRobotCompanion() {
         carrier.setAttribute('data-robot-idle-activity', 'stand');
         setPoseSafe('stand-up-ready');
         const hop = -Math.sin(p * Math.PI) * 5;
-        applyKinematicTransform(carrier, homeX, homeY + hop, 0, 1.04, 0.45);
+        applyKinematicTransform(carrier, homeX, homeY + hop, 0, homeScale + 0.04, 0.45);
         return;
       }
 
-      // Resting idle on header perch left of Home — random playful actions between calm standing moments
+      // Resting idle on header perch — random playful actions between calm standing moments
       hideWires();
       const idl = idleRef.current;
       if (idl.nextSwitchAt === 0) {
@@ -2044,7 +2070,7 @@ export function HeroRobotCompanion() {
               : act === 'sleep'
                 ? 2.5 + Math.sin(now * 0.0018) * 1.1
                 : Math.sin(now * 0.0032) * 2.2;
-      applyKinematicTransform(carrier, homeX, homeY + bob, 0, 1, 0.22);
+      applyKinematicTransform(carrier, homeX, homeY + bob, 0, homeScale, 0.22);
     };
 
     rafId = requestAnimationFrame(tick);

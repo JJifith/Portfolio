@@ -1861,7 +1861,6 @@ function PinnedHeroAndAbout({
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (window.innerWidth < 640) return;
       const intercepted = handleDirection(e.deltaY, e.deltaX, false);
       if (intercepted) {
         e.preventDefault();
@@ -1871,19 +1870,37 @@ function PinnedHeroAndAbout({
     let touchStartY = 0;
     let touchStartX = 0;
     let touchHandled = false;
+    let touchTarget: HTMLElement | null = null;
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
+      touchTarget = e.target as HTMLElement | null;
       touchHandled = false;
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (window.innerWidth < 640 || touchHandled || e.touches.length !== 1) return;
+      if (touchHandled || e.touches.length !== 1) return;
       const dy = touchStartY - e.touches[0].clientY;
       const dx = touchStartX - e.touches[0].clientX;
-      if (Math.abs(dy) < 64 && Math.abs(dx) < 64) return;
+      if (Math.abs(dy) < 46 && Math.abs(dx) < 46) return;
+
+      // Let horizontal swipes inside ProjectCarousel browse slides naturally
+      if (touchTarget?.closest('[data-project-carousel]') && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        return;
+      }
+
+      // Let inner scrollable content scroll to its top/bottom edge on compact phones before triggering stage transition
+      const scrollBox = touchTarget?.closest('[data-stage-scroll]') as HTMLElement | null;
+      if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight + 6) {
+        if (dy > 0 && scrollBox.scrollTop + scrollBox.clientHeight < scrollBox.scrollHeight - 8) {
+          return;
+        }
+        if (dy < 0 && scrollBox.scrollTop > 8) {
+          return;
+        }
+      }
 
       const intercepted = handleDirection(dy, Math.abs(dx) > Math.abs(dy) * 1.25 ? dx : 0, true);
       if (intercepted) {
@@ -1906,7 +1923,7 @@ function PinnedHeroAndAbout({
   }, [preloaderDone, aboutProgress]);
 
   return (
-    <div id="hero-lift-runway" ref={runwayRef} className="relative h-[210vh]">
+    <div id="hero-lift-runway" ref={runwayRef} className="relative h-[210vh] overscroll-none">
       <div
         id="about"
         aria-hidden="true"
@@ -2054,7 +2071,10 @@ function PinnedHeroAndAbout({
             className="pointer-events-none absolute right-0 top-1/2 translate-x-1/2 -translate-y-1/2 h-14 w-[3px] rounded-full bg-accent/85 shadow-[0_0_12px_rgba(43,217,254,0.65)]"
           />
 
-          <div className="monograph-container w-full py-6 pt-20 lg:py-12 lg:pt-20">
+          <div
+            data-stage-scroll
+            className="monograph-container w-full max-h-[100svh] overflow-y-auto overscroll-contain py-6 pt-20 lg:overflow-visible lg:py-12 lg:pt-20"
+          >
             <motion.div style={{ opacity: aboutRevealOpacity }}>
               <AboutGridContent
                 words={words}
@@ -2152,18 +2172,8 @@ export function HeroScene() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const [isPinnedStage, setIsPinnedStage] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
-  );
-
-  useEffect(() => {
-    const onResize = () => setIsPinnedStage(window.innerWidth >= 640);
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
   const words = profile.manifesto.split(' ');
-  const usePinnedLift = motionEnabled && isPinnedStage;
+  const usePinnedLift = motionEnabled;
 
   useEffect(() => {
     if (!usePinnedLift) {

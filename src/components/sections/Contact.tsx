@@ -20,8 +20,9 @@ export function Contact({
   if (embedded) {
     return (
       <motion.div
+        data-stage-scroll
         style={motionEnabled ? { opacity: stageOp, y: stageY } : undefined}
-        className="flex h-full w-full flex-col justify-between pt-16 sm:pt-20 overflow-y-auto lg:overflow-visible"
+        className="flex h-full w-full flex-col justify-between pt-16 sm:pt-20 overflow-y-auto overscroll-contain lg:overflow-visible"
       >
         <div className="monograph-container my-auto py-4">
           <div className="mb-6 border-b border-border pb-3">
